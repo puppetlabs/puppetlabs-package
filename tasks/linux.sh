@@ -110,10 +110,9 @@ case "$available_manager" in
     # yum install <pkg> and rpm -q <pkg> may produce different results because one package may provide another
     # For example, 'vim' can be installed because the 'vim-enhanced' package provides 'vim'
     # So, find out the exact package to get the status for
-    provided_package="$(rpm -q --whatprovides "$name")" || provided_package=
+    yum_set_provided_package
 
-    # <package>-<version> is the syntax for installing a specific version in yum
-    [[ $version ]] && full_name="${name}-${version}" || full_name="${name}"
+    yum_set_full_name
 
     # For Ruby compatibility, 'status' and 'install' will check if the package is upgradable
     case "$action" in
@@ -124,7 +123,7 @@ case "$available_manager" in
       "install")
         yum install "$full_name" "${options[@]}" >/dev/null || fail
         # Check for this again after installing
-        provided_package="$(rpm -q --whatprovides "$name")" || provided_package=
+        yum_set_provided_package
         yum_check_latest
         ;;
 
@@ -150,7 +149,7 @@ case "$available_manager" in
 
         # For Ruby compatibility, this command uses a different output format
         # Check for this again after installing
-        provided_package="$(rpm -q --whatprovides "$name")" || provided_package=
+        yum_set_provided_package
         cmd_status="$(yum_status "\{ \"old_version\": ${old_version}, \"version\": \"%{VERSION}-%{RELEASE}\" \}")"
         success "$cmd_status"
     esac
