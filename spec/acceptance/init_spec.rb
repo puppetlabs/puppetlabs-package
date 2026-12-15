@@ -6,6 +6,17 @@ require 'spec_helper_acceptance'
 describe 'package task' do
   operating_system_fact = os[:family]
 
+  # Sample gem exercised through the `puppet_gem` provider (MODULES-12126: isolated here so it can be swapped in one place).
+  # Requirements:
+  #   - installs with `gem install --no-document` and no compiler on every supported agent Ruby, so no native extensions
+  #     in the gem or its dependency tree (including the pinned old version)
+  #   - not already present on the agent (not a Puppet dependency, nor a default/bundled gem)
+  #   - at least two stable releases, with the pinned old version not being the latest
+  #   - newest release supports the oldest tested Ruby (3.2), otherwise status reports 'out of date' instead of 'up to date'
+  #   - plain X.Y.Z version numbers
+  sample_gem = 'pry'
+  sample_gem_old_version = '0.12.0'
+
   before(:each) do
     skip "Don't run on Windows" if operating_system_fact == 'windows'
   end
@@ -13,18 +24,18 @@ describe 'package task' do
   describe 'install' do
     context 'with default' do
       before(:all) do
-        apply_manifest('package { "pry": ensure => absent, provider => "puppet_gem", }')
+        apply_manifest(%(package { "#{sample_gem}": ensure => absent, provider => "puppet_gem", }))
       end
 
-      it 'installs pry' do
-        result = run_bolt_task('package', 'action' => 'install', 'name' => 'pry', 'provider' => 'puppet_gem')
+      it "installs #{sample_gem}" do
+        result = run_bolt_task('package', 'action' => 'install', 'name' => sample_gem, 'provider' => 'puppet_gem')
         expect(result.exit_code).to eq(0)
         expect(result['result']['status']).to eq('installed')
         expect(result['result']['version']).to match(%r{\d+\.\d+\.\d+})
       end
 
-      it 'returns the version of pry' do
-        result = run_bolt_task('package', 'action' => 'status', 'name' => 'pry', 'provider' => 'puppet_gem')
+      it "returns the version of #{sample_gem}" do
+        result = run_bolt_task('package', 'action' => 'status', 'name' => sample_gem, 'provider' => 'puppet_gem')
         expect(result.exit_code).to eq(0)
         expect(result['result']['status']).to match(%r{up to date|installed})
         expect(result['result']['version']).to match(%r{\d+\.\d+\.\d+})
@@ -33,21 +44,21 @@ describe 'package task' do
 
     context 'with version' do
       before(:all) do
-        apply_manifest('package { "pry": ensure => absent, provider => "puppet_gem", }')
+        apply_manifest(%(package { "#{sample_gem}": ensure => absent, provider => "puppet_gem", }))
       end
 
-      it 'installs pry v0.12.0' do
-        result = run_bolt_task('package', 'action' => 'install', 'name' => 'pry', 'provider' => 'puppet_gem', 'version' => '0.12.0')
+      it "installs #{sample_gem} v#{sample_gem_old_version}" do
+        result = run_bolt_task('package', 'action' => 'install', 'name' => sample_gem, 'provider' => 'puppet_gem', 'version' => sample_gem_old_version)
         expect(result.exit_code).to eq(0)
         expect(result['result']['status']).to eq('installed')
         expect(result['result']['version']).to match(%r{\d+\.\d+\.\d+})
       end
 
-      it 'returns the correct version of pry' do
-        result = run_bolt_task('package', 'action' => 'status', 'name' => 'pry', 'provider' => 'puppet_gem')
+      it "returns the correct version of #{sample_gem}" do
+        result = run_bolt_task('package', 'action' => 'status', 'name' => sample_gem, 'provider' => 'puppet_gem')
         expect(result.exit_code).to eq(0)
         expect(result['result']['status']).to match(%r{out of date})
-        expect(result['result']['version']).to match(%r{0.12.0})
+        expect(result['result']['version']).to match(%r{#{Regexp.escape(sample_gem_old_version)}})
       end
     end
   end
@@ -62,17 +73,17 @@ describe 'package task' do
 
   describe 'uninstall' do
     before(:all) do
-      apply_manifest('package { "pry": ensure => "present", provider => "puppet_gem", }')
+      apply_manifest(%(package { "#{sample_gem}": ensure => "present", provider => "puppet_gem", }))
     end
 
-    it 'uninstalls pry' do
-      result = run_bolt_task('package', 'action' => 'uninstall', 'name' => 'pry', 'provider' => 'puppet_gem')
+    it "uninstalls #{sample_gem}" do
+      result = run_bolt_task('package', 'action' => 'uninstall', 'name' => sample_gem, 'provider' => 'puppet_gem')
       expect(result.exit_code).to eq(0)
       expect(result['result']['status']).to eq('uninstalled')
     end
 
     it 'status' do
-      result = run_bolt_task('package', 'action' => 'status', 'name' => 'pry', 'provider' => 'puppet_gem')
+      result = run_bolt_task('package', 'action' => 'status', 'name' => sample_gem, 'provider' => 'puppet_gem')
       expect(result.exit_code).to eq(0)
       expect(result['result']['status']).to match(%r{absent|uninstalled})
     end
