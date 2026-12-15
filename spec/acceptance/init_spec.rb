@@ -14,8 +14,8 @@ describe 'package task' do
   #   - at least two stable releases, with the pinned old version not being the latest
   #   - newest release supports the oldest tested Ruby (3.2), otherwise status reports 'out of date' instead of 'up to date'
   #   - plain X.Y.Z version numbers
-  sample_gem = 'pry'
-  sample_gem_old_version = '0.12.0'
+  sample_gem = 'rainbow'
+  sample_gem_old_version = '3.0.0'
 
   before(:each) do
     skip "Don't run on Windows" if operating_system_fact == 'windows'
